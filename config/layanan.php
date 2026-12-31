@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('Asia/Jakarta');
+
 // Daftar layanan dan metode pembayaran. Harga selalu diambil dari sini, bukan dari browser.
 
 const LAYANAN = [
@@ -6,6 +8,10 @@ const LAYANAN = [
     'periodic' => ['nama' => 'Service Berkala', 'harga' => 350000, 'durasi' => '2-4 jam', 'keterangan' => 'Pemeriksaan komprehensif sistem mesin, rem, transmisi'],
     'emergency' => ['nama' => 'Perbaikan Darurat', 'harga' => 200000, 'durasi' => '1-3 jam', 'keterangan' => 'Diagnosa dan perbaikan masalah mendadak'],
 ];
+
+// Jam servis yang bisa dipilih, dan berapa mobil yang bisa dikerjakan di jam yang sama.
+const JAM_SERVIS = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'];
+const KUOTA_PER_JAM = 2;
 
 // Simulasi: kurs tetap dan alamat palsu, tidak ada uang yang berpindah.
 const KRIPTO = [

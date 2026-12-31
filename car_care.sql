@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 --
 
 -- Default Admin: admin / password123
-INSERT INTO `users` (`id`, `username`, `password`, `created_at`) VALUES
+INSERT IGNORE INTO `users` (`id`, `username`, `password`, `created_at`) VALUES
 (1, 'admin', '$2y$12$bL2HQXxM9ucoScEM/wGBpecNjT8SXnYBuRMtQwB4lkkfipPJctYx2', NOW());
 
 -- --------------------------------------------------------
@@ -61,7 +61,22 @@ CREATE TABLE IF NOT EXISTS `reservations` (
   `status` enum('pending','confirmed','completed','cancelled') DEFAULT 'pending',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `reservation_code` (`reservation_code`)
+  UNIQUE KEY `reservation_code` (`reservation_code`),
+  KEY `jadwal` (`schedule_date`,`schedule_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `login_attempts`
+--
+
+CREATE TABLE IF NOT EXISTS `login_attempts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ip_address` varchar(45) NOT NULL,
+  `attempted_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `ip_address` (`ip_address`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 COMMIT;

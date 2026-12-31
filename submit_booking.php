@@ -2,6 +2,7 @@
 header('Content-Type: application/json');
 require_once 'config/database.php';
 require_once 'config/layanan.php';
+require_once 'includes/jadwal.php';
 
 function balas($kode, $isi) {
     http_response_code($kode);
@@ -36,8 +37,11 @@ function periksaIsian($data) {
     if (!$jadwal || $jadwal->format('Y-m-d') !== $data['date']) {
         return 'Jadwal tidak valid.';
     }
-    if ($data['date'] < date('Y-m-d')) {
-        return 'Tanggal jadwal sudah lewat.';
+    if (!in_array($data['time'], JAM_SERVIS, true)) {
+        return 'Jam servis tidak tersedia.';
+    }
+    if ($jadwal <= new DateTime()) {
+        return 'Jadwal sudah lewat. Pilih waktu lain.';
     }
     return null;
 }
@@ -61,6 +65,18 @@ $kode = 'RSV-' . strtoupper(bin2hex(random_bytes(5)));
 
 try {
     $db = (new Database())->getConnection();
+
+    // Satu jadwal diproses bergantian, supaya dua pemesan tidak merebut tempat terakhir bersamaan.
+    $kunci = 'jadwal_' . $data['date'] . '_' . $data['time'];
+    $stmt = $db->prepare("SELECT GET_LOCK(?, 5)");
+    $stmt->execute([$kunci]);
+    if ((int) $stmt->fetchColumn() !== 1) {
+        balas(503, ['success' => false, 'message' => 'Server sedang sibuk. Coba lagi sebentar.']);
+    }
+    if (in_array($data['time'], jamPenuh($db, $data['date']), true)) {
+        balas(409, ['success' => false, 'message' => 'Jam ini sudah penuh. Pilih jam lain.']);
+    }
+
     $stmt = $db->prepare("INSERT INTO reservations (
             reservation_code, customer_name, customer_phone, customer_email,
             vehicle_brand, vehicle_model, vehicle_year, license_plate,

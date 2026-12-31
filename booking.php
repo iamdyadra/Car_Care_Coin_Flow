@@ -97,14 +97,9 @@ include 'includes/header.php';
                                 <label class="block text-sm font-medium text-slate-700 mb-1">Pilih Waktu</label>
                                 <select name="time" required class="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                                     <option value="">Pilih jam service</option>
-                                    <option value="08:00">08:00 WIB</option>
-                                    <option value="09:00">09:00 WIB</option>
-                                    <option value="10:00">10:00 WIB</option>
-                                    <option value="11:00">11:00 WIB</option>
-                                    <option value="13:00">13:00 WIB</option>
-                                    <option value="14:00">14:00 WIB</option>
-                                    <option value="15:00">15:00 WIB</option>
-                                    <option value="16:00">16:00 WIB</option>
+                                    <?php foreach (JAM_SERVIS as $jam): ?>
+                                    <option value="<?php echo $jam; ?>"><?php echo $jam; ?> WIB</option>
+                                    <?php endforeach; ?>
                                 </select>
                             </div>
                         </div>
@@ -202,6 +197,30 @@ include 'includes/header.php';
         // Input listeners for summary updates
         form.addEventListener('change', updateSummary);
         form.addEventListener('input', updateSummary);
+        form.elements.date.addEventListener('change', perbaruiJam);
+    }
+
+    // Matikan jam yang sudah penuh atau sudah lewat pada tanggal yang dipilih.
+    async function perbaruiJam() {
+        const tanggal = form.elements.date.value;
+        const pilihan = form.elements.time;
+        if (!tanggal) return;
+        let tersedia;
+        try {
+            const respons = await fetch('jadwal.php?date=' + encodeURIComponent(tanggal));
+            if (!respons.ok) return;
+            tersedia = (await respons.json()).tersedia;
+        } catch (e) {
+            return; // server tetap memeriksa jadwal saat reservasi dikirim
+        }
+        if (form.elements.date.value !== tanggal) return;
+        for (const opsi of pilihan.options) {
+            if (!opsi.value) continue;
+            opsi.disabled = !tersedia.includes(opsi.value);
+            opsi.text = opsi.value + ' WIB' + (opsi.disabled ? ' (tidak tersedia)' : '');
+        }
+        if (pilihan.selectedOptions[0].disabled) pilihan.value = '';
+        updateSummary();
     }
 
     function renderServices() {
@@ -306,9 +325,7 @@ include 'includes/header.php';
         
         const date = fd.get('date');
         const time = fd.get('time');
-        if (date && time) {
-            document.getElementById('summary-schedule').innerText = `${date}, ${time}`;
-        }
+        document.getElementById('summary-schedule').innerText = date && time ? `${date}, ${time}` : '-';
     }
 
     function validateStep() {
@@ -365,6 +382,7 @@ include 'includes/header.php';
                     window.location.href = `payment.php?id=${result.reservationId}`;
                 } else {
                     alert("Gagal membuat reservasi: " + result.message);
+                    perbaruiJam();
                     btnNext.innerText = "Konfirmasi Reservasi";
                     btnNext.disabled = false;
                 }

@@ -31,7 +31,7 @@ if (isset($_SESSION['user_id'])) {
         <?php if(isset($_GET['error'])): ?>
             <div class="bg-red-50 text-red-600 p-3 rounded-lg text-sm mb-6 flex items-center">
                 <i data-lucide="alert-circle" class="h-4 w-4 mr-2"></i>
-                Username atau password salah!
+                <?php echo $_GET['error'] === 'tunggu' ? 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.' : 'Username atau password salah!'; ?>
             </div>
         <?php endif; ?>
 

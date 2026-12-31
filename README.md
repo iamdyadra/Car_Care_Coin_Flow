@@ -10,7 +10,7 @@ Aplikasi web reservasi servis mobil. Pelanggan memilih layanan dan jadwal, admin
 - Halaman status berdasarkan kode reservasi, lengkap dengan QR simulasi untuk BTC, ETH, dan BNB.
 - Halaman admin untuk mengubah status dan menghapus reservasi.
 - Harga selalu diambil dari server, jadi tidak bisa diubah dari browser.
-- Form admin dilindungi token CSRF dan password disimpan sebagai hash.
+- Form admin dilindungi token CSRF, password disimpan sebagai hash, dan login dikunci 15 menit setelah 5 kali gagal.
 
 ## Teknologi
 
@@ -31,12 +31,18 @@ Akun admin contoh: `admin` / `password123`. Ganti sebelum dipakai di luar komput
 | Lokasi | Isi |
 | --- | --- |
 | `booking.php`, `submit_booking.php` | Form reservasi dan penyimpanannya |
+| `jadwal.php` | Jam yang masih tersedia pada satu tanggal |
 | `payment.php` | Status reservasi dan simulasi pembayaran |
 | `admin.php`, `login.php` | Halaman admin |
 | `config/layanan.php` | Daftar layanan, harga, dan alamat contoh |
 
+## Aturan jadwal
+
+- Satu jam servis menerima paling banyak 2 mobil. Angkanya ada di `KUOTA_PER_JAM` dalam `config/layanan.php`.
+- Jam yang penuh atau sudah lewat tidak bisa dipilih, dan server memeriksanya lagi saat reservasi dikirim.
+- Reservasi yang dibatalkan admin membuka kembali tempatnya.
+
 ## Batasan
 
-- Belum ada pengecekan kuota, jadi dua orang bisa memesan jam yang sama.
 - Status pembayaran diubah manual oleh admin.
-- Belum ada pembatasan percobaan login.
+- Pelanggan belum bisa mengubah atau membatalkan reservasinya sendiri.
