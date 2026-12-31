@@ -1,23 +1,17 @@
 <?php 
 include 'includes/header.php'; 
-include_once 'config/database.php';
+require_once 'config/database.php';
+require_once 'config/layanan.php';
 
 // Search Logic
-$searchId = $_GET['id'] ?? '';
+$searchId = is_string($_GET['id'] ?? null) ? trim($_GET['id']) : '';
 $reservation = null;
 
 if ($searchId) {
-    $database = new Database();
-    $db = $database->getConnection();
-    
-    $query = "SELECT * FROM reservations WHERE reservation_code = :id OR id = :id LIMIT 1";
-    $stmt = $db->prepare($query);
-    $stmt->bindParam(':id', $searchId);
-    $stmt->execute();
-    
-    if ($stmt->rowCount() > 0) {
-        $reservation = $stmt->fetch(PDO::FETCH_ASSOC);
-    }
+    $db = (new Database())->getConnection();
+    $stmt = $db->prepare("SELECT * FROM reservations WHERE reservation_code = ? LIMIT 1");
+    $stmt->execute([$searchId]);
+    $reservation = $stmt->fetch(PDO::FETCH_ASSOC);
 }
 ?>
 
@@ -87,6 +81,14 @@ if ($searchId) {
                                 $badgeClass = 'bg-blue-50 text-blue-700 border border-blue-200';
                                 $statusText = 'Pembayaran Dikonfirmasi';
                                 $statusIcon = 'check-circle';
+                            } elseif ($reservation['status'] === 'completed') {
+                                $badgeClass = 'bg-green-50 text-green-700 border border-green-200';
+                                $statusText = 'Selesai';
+                                $statusIcon = 'check-circle';
+                            } elseif ($reservation['status'] === 'cancelled') {
+                                $badgeClass = 'bg-red-50 text-red-700 border border-red-200';
+                                $statusText = 'Dibatalkan';
+                                $statusIcon = 'x-circle';
                             }
                         ?>
                         <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium <?php echo $badgeClass; ?>">
@@ -130,7 +132,7 @@ if ($searchId) {
                                 <div class="flex justify-between items-center border-b border-slate-50 pb-2">
                                     <span class="text-slate-500">Metode</span>
                                     <span class="font-medium capitalize flex items-center gap-2">
-                                        <?php if(in_array($reservation['payment_method'], ['bitcoin','ethereum','binance'])): ?>
+                                        <?php if(isset(KRIPTO[$reservation['payment_method']])): ?>
                                             <i data-lucide="coins" class="h-4 w-4 text-amber-500"></i>
                                         <?php else: ?>
                                             <i data-lucide="credit-card" class="h-4 w-4 text-slate-500"></i>
@@ -152,11 +154,11 @@ if ($searchId) {
                 </div>
 
                 <!-- Crypto Payment Detail -->
-                <?php if (in_array($reservation['payment_method'], ['bitcoin', 'ethereum', 'binance']) && $reservation['status'] === 'pending'): ?>
+                <?php if (isset(KRIPTO[$reservation['payment_method']]) && $reservation['status'] === 'pending'): ?>
                 <div class="bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden">
                     <div class="p-6 border-b border-slate-100">
                         <h2 class="text-lg font-bold text-slate-900">Instruksi Pembayaran</h2>
-                        <p class="text-slate-500 text-sm">Scan QR Code atau transfer ke alamat wallet berikut</p>
+                        <p class="text-slate-500 text-sm">Simulasi pembayaran kripto</p>
                     </div>
                     <div class="p-6">
                         <div class="grid md:grid-cols-2 gap-8 items-center">
@@ -176,9 +178,9 @@ if ($searchId) {
                                     <div class="flex items-start gap-3">
                                         <i data-lucide="alert-triangle" class="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5"></i>
                                         <ul class="text-sm text-amber-800 space-y-1">
-                                            <li>• Kirim tepat <strong><?php echo htmlspecialchars($reservation['crypto_amount']); ?></strong></li>
-                                            <li>• Gunakan network yang sesuai</li>
-                                            <li>• Pembayaran akan dikonfirmasi otomatis setelah masuk blockade</li>
+                                            <li>• Ini simulasi. Alamat dan kursnya contoh, jangan kirim aset sungguhan</li>
+                                            <li>• Jumlah contoh: <strong><?php echo htmlspecialchars($reservation['crypto_amount']); ?></strong></li>
+                                            <li>• Status diubah oleh admin</li>
                                         </ul>
                                     </div>
                                 </div>
@@ -186,7 +188,7 @@ if ($searchId) {
                             
                             <div class="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
                                 <div id="qrcode" class="bg-white p-2 rounded-lg shadow-sm"></div>
-                                <p class="text-xs text-slate-500 mt-4 text-center">Scan dengan aplikasi wallet Anda</p>
+                                <p class="text-xs text-slate-500 mt-4 text-center">QR contoh, tidak terhubung ke wallet</p>
                             </div>
                         </div>
                     </div>
@@ -194,9 +196,9 @@ if ($searchId) {
                 
                 <script>
                     // Generate QR
-                    const method = "<?php echo $reservation['payment_method']; ?>";
-                    const address = "<?php echo $reservation['wallet_address']; ?>";
-                    const amountStr = "<?php echo $reservation['crypto_amount']; ?>";
+                    const method = <?php echo json_encode($reservation['payment_method'], JSON_HEX_TAG); ?>;
+                    const address = <?php echo json_encode($reservation['wallet_address'], JSON_HEX_TAG); ?>;
+                    const amountStr = <?php echo json_encode($reservation['crypto_amount'], JSON_HEX_TAG); ?>;
                     // Extract numeric amount
                     const amount = amountStr.split(' ')[0];
                     
@@ -217,7 +219,7 @@ if ($searchId) {
                         const el = document.getElementById(id);
                         const text = el.innerText;
                         navigator.clipboard.writeText(text).then(() => {
-                            alert("Address copied!");
+                            alert("Alamat disalin");
                         });
                     }
                 </script>

@@ -1,4 +1,7 @@
-<?php include 'includes/header.php'; ?>
+<?php
+require_once 'config/layanan.php';
+include 'includes/header.php';
+?>
 
 <div class="min-h-screen bg-slate-50 py-8">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -158,11 +161,15 @@
 
 <script>
     // Data
-    const services = [
-        { id: "routine", name: "Perawatan Rutin", price: "150,000", duration: "1-2 jam", description: "Ganti oli, filter udara, filter oli, cek tekanan ban" },
-        { id: "periodic", name: "Service Berkala", price: "350,000", duration: "2-4 jam", description: "Pemeriksaan komprehensif sistem mesin, rem, transmisi" },
-        { id: "emergency", name: "Perbaikan Darurat", price: "200,000+", duration: "1-3 jam", description: "Diagnosa dan perbaikan masalah mendadak" }
-    ];
+    const services = <?php echo json_encode(array_map(function ($id, $l) {
+        return [
+            'id' => $id,
+            'name' => $l['nama'],
+            'price' => number_format($l['harga'], 0, ',', '.'),
+            'duration' => $l['durasi'],
+            'description' => $l['keterangan'],
+        ];
+    }, array_keys(LAYANAN), LAYANAN), JSON_HEX_TAG); ?>;
 
     const paymentMethods = [
         { id: "bitcoin", name: "Bitcoin (BTC)", color: "text-amber-500", icon: "bitcoin" },
@@ -341,11 +348,6 @@
             const fd = new FormData(form);
             fd.append('serviceId', selectedServiceId);
             const data = Object.fromEntries(fd.entries());
-            
-            // Add service details for backend convenience
-            const svc = services.find(s => s.id === selectedServiceId);
-            data.serviceName = svc.name;
-            data.price = svc.price;
             
             btnNext.innerText = "Memproses...";
             btnNext.disabled = true;

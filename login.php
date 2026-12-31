@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once 'includes/csrf.php';
 if (isset($_SESSION['user_id'])) {
     header("Location: admin.php");
     exit;
@@ -35,6 +36,7 @@ if (isset($_SESSION['user_id'])) {
         <?php endif; ?>
 
         <form action="auth_process.php" method="POST" class="space-y-4">
+            <?php echo csrfField(); ?>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
                 <div class="relative">

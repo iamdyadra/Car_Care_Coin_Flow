@@ -1,24 +1,31 @@
 <?php 
 require 'includes/auth_check.php';
-include_once 'config/database.php';
-include 'includes/header.php'; 
+require_once 'includes/csrf.php';
+require_once 'config/database.php';
+require_once 'config/layanan.php';
 
-$database = new Database();
-$db = $database->getConnection();
+$db = (new Database())->getConnection();
 
 // Handle Status Updates
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    if ($_POST['action'] === 'update_status') {
-        $id = $_POST['id'];
-        $newStatus = $_POST['status'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    cekCsrf();
+    $id = (int) ($_POST['id'] ?? 0);
+    $action = $_POST['action'] ?? '';
+
+    if ($action === 'update_status' && in_array($_POST['status'] ?? '', STATUS_RESERVASI, true)) {
         $stmt = $db->prepare("UPDATE reservations SET status = ? WHERE id = ?");
-        $stmt->execute([$newStatus, $id]);
-    } elseif ($_POST['action'] === 'delete') {
-        $id = $_POST['id'];
+        $stmt->execute([$_POST['status'], $id]);
+    } elseif ($action === 'delete') {
         $stmt = $db->prepare("DELETE FROM reservations WHERE id = ?");
         $stmt->execute([$id]);
     }
+
+    // Pindah halaman supaya refresh tidak mengirim ulang form
+    header('Location: admin.php');
+    exit;
 }
+
+include 'includes/header.php'; 
 
 // Fetch Reservations
 $query = "SELECT * FROM reservations ORDER BY created_at DESC";
@@ -53,7 +60,7 @@ $activeCustomers = count(array_unique($customerList));
                 </a>
                 <div>
                     <h1 class="text-4xl font-bold text-slate-900">Admin Dashboard</h1>
-                    <p class="text-slate-500 text-lg">Welcome back, <span class="text-blue-600 font-semibold"><?php echo $_SESSION['username']; ?></span></p>
+                    <p class="text-slate-500 text-lg">Welcome back, <span class="text-blue-600 font-semibold"><?php echo htmlspecialchars($_SESSION['username']); ?></span></p>
                 </div>
             </div>
             <div class="flex space-x-2">
@@ -105,7 +112,7 @@ $activeCustomers = count(array_unique($customerList));
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm font-medium text-slate-500 mb-1">Metode Crypto</p>
-                        <p class="text-sm font-bold text-slate-900">Aktif</p>
+                        <p class="text-sm font-bold text-slate-900">Simulasi</p>
                         <p class="text-xs text-slate-400 mt-1">BTC, ETH, BNB</p>
                     </div>
                     <div class="p-3 rounded-full bg-amber-50 text-amber-600">
@@ -187,17 +194,19 @@ $activeCustomers = count(array_unique($customerList));
                                             </span>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                            <form method="POST" class="inline-block" onsubmit="return confirm('Update status?');">
+                                            <form method="POST" class="inline-block" onsubmit="return confirm('Ubah status reservasi ini?') || (this.reset(), false);">
+                                                <?php echo csrfField(); ?>
                                                 <input type="hidden" name="action" value="update_status">
                                                 <input type="hidden" name="id" value="<?php echo $r['id']; ?>">
-                                                <select name="status" onchange="this.form.submit()" class="text-xs border rounded p-1">
+                                                <select name="status" onchange="this.form.requestSubmit()" class="text-xs border rounded p-1">
                                                     <option value="pending" <?php echo $r['status']=='pending'?'selected':''; ?>>Pending</option>
                                                     <option value="confirmed" <?php echo $r['status']=='confirmed'?'selected':''; ?>>Confirm</option>
                                                     <option value="completed" <?php echo $r['status']=='completed'?'selected':''; ?>>Complete</option>
                                                     <option value="cancelled" <?php echo $r['status']=='cancelled'?'selected':''; ?>>Cancel</option>
                                                 </select>
                                             </form>
-                                            <form method="POST" class="inline-block ml-2" onsubmit="return confirm('Are you sure you want to delete this?');">
+                                            <form method="POST" class="inline-block ml-2" onsubmit="return confirm('Yakin ingin menghapus reservasi ini?');">
+                                                <?php echo csrfField(); ?>
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="id" value="<?php echo $r['id']; ?>">
                                                 <button type="submit" class="text-red-600 hover:text-red-900">
@@ -238,16 +247,16 @@ $activeCustomers = count(array_unique($customerList));
                                 <?php 
                                 $hasCrypto = false;
                                 foreach ($reservations as $r) {
-                                    if (in_array($r['payment_method'], ['bitcoin', 'ethereum', 'binance'])) {
+                                    if (isset(KRIPTO[$r['payment_method']])) {
                                         $hasCrypto = true;
                                         ?>
                                         <tr>
                                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"><?php echo htmlspecialchars($r['reservation_code']); ?></td>
-                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 capitalize"><?php echo $r['payment_method']; ?></td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 capitalize"><?php echo htmlspecialchars($r['payment_method']); ?></td>
                                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">Rp <?php echo number_format($r['service_price'], 0, ',', '.'); ?></td>
-                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono"><?php echo $r['crypto_amount']; ?></td>
-                                            <td class="px-6 py-4 whitespace-nowrap text-xs font-mono text-slate-500 max-w-xs truncate" title="<?php echo $r['wallet_address']; ?>">
-                                                <?php echo $r['wallet_address']; ?>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono"><?php echo htmlspecialchars($r['crypto_amount']); ?></td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-xs font-mono text-slate-500 max-w-xs truncate" title="<?php echo htmlspecialchars($r['wallet_address']); ?>">
+                                                <?php echo htmlspecialchars($r['wallet_address']); ?>
                                             </td>
                                         </tr>
                                         <?php

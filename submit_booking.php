@@ -1,84 +1,81 @@
 <?php
 header('Content-Type: application/json');
-include_once 'config/database.php';
+require_once 'config/database.php';
+require_once 'config/layanan.php';
 
-try {
-    $database = new Database();
-    $db = $database->getConnection();
+function balas($kode, $isi) {
+    http_response_code($kode);
+    echo json_encode($isi);
+    exit;
+}
 
-    $input = file_get_contents('php://input');
-    $data = json_decode($input, true);
-
-    if (!$data) {
-        throw new Exception('Invalid JSON input');
-    }
-
-    // Generate Reservation ID
-    $reservationId = "RSV-" . strtoupper(substr(uniqid(), -5));
-
-    // Mock Crypto Data (simplified logic from before)
-    $cryptoAmount = null;
-    $walletAddress = null;
-    if (in_array($data['paymentMethod'], ['bitcoin', 'ethereum', 'binance'])) {
-        $cleanPrice = (float)str_replace([',', '.'], '', $data['price']);
-        if ($data['paymentMethod'] === 'bitcoin') {
-            $cryptoAmount = number_format($cleanPrice / 1500000000, 8) . " BTC";
-            $walletAddress = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
-        } elseif ($data['paymentMethod'] === 'ethereum') {
-            $cryptoAmount = number_format($cleanPrice / 35000000, 6) . " ETH";
-            $walletAddress = "0x742d35Cc6634C0532925a3b844Bc454e4438f44e";
-        } elseif ($data['paymentMethod'] === 'binance') {
-            $cryptoAmount = number_format($cleanPrice / 5000000, 4) . " BNB";
-            $walletAddress = "bnb136ns6lfw4zs5hg4n85vd9";
+/** Kembalikan pesan kesalahan isian, atau null kalau semua benar. */
+function periksaIsian($data) {
+    $wajib = ['name' => 100, 'phone' => 20, 'carBrand' => 50, 'carModel' => 50, 'licensePlate' => 20];
+    foreach ($wajib as $kolom => $maks) {
+        $isi = $data[$kolom] ?? '';
+        if (!is_string($isi) || trim($isi) === '' || strlen($isi) > $maks) {
+            return 'Mohon lengkapi semua data wajib.';
         }
     }
-
-    // Insert into DB
-    $query = "INSERT INTO reservations (
-                reservation_code, customer_name, customer_phone, customer_email,
-                vehicle_brand, vehicle_model, vehicle_year, license_plate,
-                service_type, service_price, schedule_date, schedule_time,
-                payment_method, crypto_amount, wallet_address, notes
-              ) VALUES (
-                :code, :name, :phone, :email,
-                :brand, :model, :year, :plate,
-                :svc_type, :svc_price, :date, :time,
-                :pay_method, :crypto, :wallet, :notes
-              )";
-
-    $stmt = $db->prepare($query);
-
-    // Bind parameters
-    $stmt->bindParam(':code', $reservationId);
-    $stmt->bindParam(':name', $data['name']);
-    $stmt->bindParam(':phone', $data['phone']);
-    $stmt->bindParam(':email', $data['email']);
-    $stmt->bindParam(':brand', $data['carBrand']);
-    $stmt->bindParam(':model', $data['carModel']);
-    $stmt->bindParam(':year', $data['carYear']);
-    $stmt->bindParam(':plate', $data['licensePlate']);
-    
-    // Service details
-    $serviceName = $data['serviceName'];
-    $servicePrice = (float)str_replace([',', '.'], '', $data['price']);
-    $stmt->bindParam(':svc_type', $serviceName);
-    $stmt->bindParam(':svc_price', $servicePrice);
-    
-    $stmt->bindParam(':date', $data['date']);
-    $stmt->bindParam(':time', $data['time']);
-    $stmt->bindParam(':pay_method', $data['paymentMethod']);
-    $stmt->bindParam(':crypto', $cryptoAmount);
-    $stmt->bindParam(':wallet', $walletAddress);
-    $stmt->bindParam(':notes', $data['notes']);
-
-    if ($stmt->execute()) {
-        echo json_encode(['success' => true, 'reservationId' => $reservationId]);
-    } else {
-        throw new Exception('Database insert failed');
+    if (!empty($data['email']) && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+        return 'Alamat email tidak valid.';
     }
-
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    $tahun = filter_var($data['carYear'] ?? null, FILTER_VALIDATE_INT);
+    if (!$tahun || $tahun < 1950 || $tahun > (int) date('Y') + 1) {
+        return 'Tahun kendaraan tidak valid.';
+    }
+    if (!isset(LAYANAN[$data['serviceId'] ?? ''])) {
+        return 'Layanan tidak dikenal.';
+    }
+    $metode = $data['paymentMethod'] ?? '';
+    if ($metode !== 'bank' && !isset(KRIPTO[$metode])) {
+        return 'Metode pembayaran tidak dikenal.';
+    }
+    $jadwal = DateTime::createFromFormat('!Y-m-d H:i', ($data['date'] ?? '') . ' ' . ($data['time'] ?? ''));
+    if (!$jadwal || $jadwal->format('Y-m-d') !== $data['date']) {
+        return 'Jadwal tidak valid.';
+    }
+    if ($data['date'] < date('Y-m-d')) {
+        return 'Tanggal jadwal sudah lewat.';
+    }
+    return null;
 }
-?>
+
+$data = json_decode(file_get_contents('php://input'), true);
+if (!is_array($data)) {
+    balas(400, ['success' => false, 'message' => 'Data tidak terbaca.']);
+}
+if ($kesalahan = periksaIsian($data)) {
+    balas(422, ['success' => false, 'message' => $kesalahan]);
+}
+
+$layanan = LAYANAN[$data['serviceId']];
+$kripto = KRIPTO[$data['paymentMethod']] ?? null;
+$jumlahKripto = $kripto
+    ? number_format($layanan['harga'] / $kripto['kurs'], $kripto['desimal'], '.', '') . ' ' . $kripto['kode']
+    : null;
+
+// Kode acak, karena siapa pun yang tahu kodenya bisa melihat reservasi itu.
+$kode = 'RSV-' . strtoupper(bin2hex(random_bytes(5)));
+
+try {
+    $db = (new Database())->getConnection();
+    $stmt = $db->prepare("INSERT INTO reservations (
+            reservation_code, customer_name, customer_phone, customer_email,
+            vehicle_brand, vehicle_model, vehicle_year, license_plate,
+            service_type, service_price, schedule_date, schedule_time,
+            payment_method, crypto_amount, wallet_address, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    $stmt->execute([
+        $kode, trim($data['name']), trim($data['phone']), $data['email'] ?? null,
+        trim($data['carBrand']), trim($data['carModel']), (int) $data['carYear'], trim($data['licensePlate']),
+        $layanan['nama'], $layanan['harga'], $data['date'], $data['time'],
+        $data['paymentMethod'], $jumlahKripto, $kripto['alamat'] ?? null, $data['notes'] ?? null,
+    ]);
+} catch (PDOException $e) {
+    error_log($e->getMessage());
+    balas(500, ['success' => false, 'message' => 'Reservasi gagal disimpan. Coba lagi nanti.']);
+}
+
+balas(201, ['success' => true, 'reservationId' => $kode]);

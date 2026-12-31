@@ -1,21 +1,16 @@
 <?php
 class Database {
-    private $host = "localhost";
-    private $db_name = "car_care";
-    private $username = "root";
-    private $password = "";
-    public $conn;
-
+    // Bisa diganti lewat environment variable, bawaannya cocok untuk Laragon atau XAMPP.
     public function getConnection() {
-        $this->conn = null;
-        try {
-            $this->conn = new PDO("mysql:host=" . $this->host . ";dbname=" . $this->db_name, $this->username, $this->password);
-            $this->conn->exec("set names utf8");
-            $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        } catch(PDOException $exception) {
-            echo "Connection error: " . $exception->getMessage();
-        }
-        return $this->conn;
+        $host = getenv('DB_HOST') ?: 'localhost';
+        $port = getenv('DB_PORT') ?: '3306';
+        $nama = getenv('DB_NAME') ?: 'car_care';
+
+        return new PDO(
+            "mysql:host=$host;port=$port;dbname=$nama;charset=utf8mb4",
+            getenv('DB_USER') ?: 'root',
+            getenv('DB_PASS') ?: '',
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+        );
     }
 }
-?>

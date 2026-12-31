@@ -20,7 +20,7 @@
             </h1>
             <p class="text-xl mb-8 max-w-2xl opacity-90 leading-relaxed text-slate-200">
                 Bengkel terpercaya dengan teknologi modern, layanan profesional, 
-                dan sistem pembayaran cryptocurrency yang aman untuk kemudahan Anda.
+                dan simulasi pembayaran kripto.
             </p>
             <div class="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
                 <a href="booking.php" class="inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition-all shadow-lg hover:shadow-amber-600/20 group">
@@ -131,7 +131,7 @@
                     </div>
                     <div class="flex items-center space-x-3">
                         <i data-lucide="check-circle" class="h-5 w-5 text-green-500 flex-shrink-0"></i>
-                        <span class="text-slate-700">Pembayaran cryptocurrency aman</span>
+                        <span class="text-slate-700">Simulasi pembayaran kripto</span>
                     </div>
                     <div class="flex items-center space-x-3">
                         <i data-lucide="check-circle" class="h-5 w-5 text-green-500 flex-shrink-0"></i>

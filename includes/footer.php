@@ -26,7 +26,7 @@
                     <h4 class="font-semibold mb-4 text-lg">Pembayaran</h4>
                     <ul class="space-y-2 text-blue-100/80 text-sm">
                         <li>Bitcoin (BTC)</li>
-                        <li>Tether (USDT)</li>
+                        <li>Ethereum (ETH)</li>
                         <li>Binance Coin (BNB)</li>
                         <li>Transfer Bank</li>
                     </ul>
@@ -36,7 +36,7 @@
                     <ul class="space-y-2 text-blue-100/80 text-sm">
                         <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i> Bekasi, Jawa Barat</li>
                         <li class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4"></i> (021) 123-4567</li>
-                        <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4"></i> info@autoservicepro.com</li>
+                        <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4"></i> info@example.com</li>
                         <li class="flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4"></i> Senin - Sabtu: 08:00 - 17:00</li>
                     </ul>
                 </div>
