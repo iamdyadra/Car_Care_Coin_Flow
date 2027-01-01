@@ -24,7 +24,15 @@ PHP (PDO), MySQL atau MariaDB, JavaScript, Tailwind CSS dan Lucide lewat CDN.
 
 Bawaannya memakai `root` tanpa password di `localhost`, seperti Laragon dan XAMPP. Kalau berbeda, atur variabel `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASS`.
 
-Akun admin contoh: `admin` / `password123`. Ganti sebelum dipakai di luar komputer sendiri.
+### Akun demo
+
+Pelanggan tidak perlu login. Halaman admin ada di `http://localhost:8000/login.php`.
+
+| Username | Password |
+| --- | --- |
+| `admin` | `password123` |
+
+Akun ini cuma ada di data contoh `car_care.sql`. Ganti sebelum dipakai di luar komputer sendiri.
 
 ## Struktur
 
